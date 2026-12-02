@@ -1,31 +1,33 @@
-# Core Bloque 23 (U2.4) — Agente con Herramientas, Memoria y Límites de Autonomía
+# Core Bloque 28 (U2.5) — Flujo RAG Persistido, Evaluación, Latencia y Costo
 
-Primera etapa progresiva del **Motor de Simulación Operativa en Geología de Exploración, Logueo DDH y Muestreo QA/QC** (previa a la incorporación de RAG en U2.5, personalización en U2.6 y gobernanza/LangGraph en U2.7).
+Segunda etapa progresiva del **Motor de Simulación Operativa en Geología de Exploración, Logueo DDH y Muestreo QA/QC**. Reemplaza el diccionario básico de la U2.4 por un flujo **RAG real con Chroma persistido**, citación de fuentes, evaluación `Precision@k / Recall@k / F1` e instrumentación de latencia por etapa y tokens.
 
-## Qué incluye esta entrega (Actividad Core Bloque 23)
+*(Aún no incluye la decisión de personalización de U2.6 ni las capas de observabilidad JSON/inyección/LangGraph de U2.7).*
 
-- `src/agente_simulador.py`: agente LangChain (`create_tool_calling_agent` + `AgentExecutor` con `return_intermediate_steps=True`), memoria por `session_id` (`RunnableWithMessageHistory`), registro de trazas (`trazas_agente.jsonl`) y 3 herramientas clasificadas por riesgo:
-  - `consultar_protocolo_basico` (riesgo bajo — diccionario simple en memoria que en el Bloque 28 será reemplazado por Chroma RAG).
-  - `calcular_tcr_rqd` (riesgo bajo — cálculo geotécnico validado con `args_schema` Pydantic).
-  - `congelar_lote_qaqc` (riesgo alto — acción irreversible protegida con `esperar_aprobacion()` y `registrar_aprobacion()`).
-- `src/motor_simulacion.py`: lógica inicial de turnos, consecuencias y estado por sesión conectada al diccionario básico.
-- `docs/limites_autonomia_agente.md`: clasificación de riesgo, aprobación humana, plan de revisión de trazas y protocolo ante comportamiento inesperado.
-- `trazas_agente.jsonl`: trazas verificables con herramientas de riesgo bajo y alto.
-- `tests/test_agente_b23.py`: pruebas unitarias sin consumo de API.
+## Qué incluye esta entrega (Actividad Core Bloque 28)
 
-## Instalación y verificación rápida
+- `data/corpus/01..06*.md`: 6 protocolos técnicos de logueo DDH, corte half-core, QA/QC, cadena de custodia, anomalías en sondaje y seguridad/ética.
+- `src/rag_simulador.py`: indexación persistente en Chroma con IDs explícitos, verificación de integridad, actualización incremental y recuperación citada (`[fuente: ...]`).
+- `src/evaluador_rag.py`: evaluación sobre 12 preguntas etiquetadas antes de correr el retriever (`docs/resultados_evaluacion_rag.txt`).
+- `src/registro_latencia.py`: medición por etapa (`embed_y_busqueda`, `armado_prompt`, `generacion`), tokens reales y comparación `k=3` vs `k=6` guardada en `registros_latencia_costo.jsonl`.
+- `src/preflight.py`: chequeo automático sin API del corpus, índice persistido y `.gitignore`.
+- Base heredada de U2.4: `src/motor_simulacion.py`, `src/agente_simulador.py`, `docs/limites_autonomia_agente.md`.
+
+## Instalación y ejecución
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env        # Completa tu GEMINI_API_KEY si ejecutarás el agente en vivo
+cp .env.example .env        # Completa GEMINI_API_KEY y MODO_EJECUCION=gemini si correrás en vivo
 
-# Pruebas unitarias (sin API)
-python -m pytest tests/test_agente_b23.py -v
+# 1. Indexar y registrar latencia/costo (3 preguntas + comparación k=3 vs k=6)
+python -m src.registro_latencia
 
-# Verificación de aprobación humana y trazas exigida por el Bloque 23
-grep -n "esperar_aprobacion(" src/agente_simulador.py
-wc -l trazas_agente.jsonl
-grep -c '"herramienta": "congelar_lote_qaqc"' trazas_agente.jsonl
+# 2. Evaluar precisión y exhaustividad del RAG sobre los 12 casos
+python -m src.evaluador_rag
+
+# 3. Chequeo preflight y pruebas unitarias
+python -m src.preflight
+python -m pytest tests/test_rag_b28.py -v
 ```
