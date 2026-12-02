@@ -1,4 +1,4 @@
-"""Instrumentación de latencia por etapa y costo del flujo RAG (Core Bloque 28 / U2.5)."""
+"""Instrumentación de latencia por etapa y costo real del flujo RAG (Bloque 28 / Gate 2)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+
 TARIFA_ENTRADA_X1M_USD = 0.30
 TARIFA_SALIDA_X1M_USD = 2.50
 
 
 def aprox_tokens(texto: str) -> int:
+    """Heurística referencial (~4 caracteres por token en español/inglés)."""
     return len(texto) // 4
 
 
@@ -22,6 +24,7 @@ def calcular_costo_usd(
     tarifa_entrada_x1m: float = TARIFA_ENTRADA_X1M_USD,
     tarifa_salida_x1m: float = TARIFA_SALIDA_X1M_USD,
 ) -> float:
+    """Calcula el costo monetario en USD a partir de tokens de entrada y salida."""
     costo_in = (tokens_entrada / 1_000_000) * tarifa_entrada_x1m
     costo_out = (tokens_salida / 1_000_000) * tarifa_salida_x1m
     return round(costo_in + costo_out, 6)
@@ -29,12 +32,12 @@ def calcular_costo_usd(
 
 def registrar_metrica_consulta(
     resultado_rag: dict[str, Any],
-    pregunta: str,
+    pregunta_len: int,
     k: int,
     modo: str,
-    ruta_jsonl: str | Path = "registros_latencia_costo.jsonl",
+    ruta_jsonl: str | Path = "logs/registro_latencia_costo.jsonl",
 ) -> dict[str, Any]:
-    """Guarda una línea JSONL con tiempos por etapa, tokens y costo estimado."""
+    """Guarda una línea JSONL con latencias por etapa, tokens y costo (sin texto crudo)."""
     tokens = resultado_rag.get("tokens") or {}
     in_tok = tokens.get("input_tokens") or 0
     out_tok = tokens.get("output_tokens") or 0
@@ -42,11 +45,11 @@ def registrar_metrica_consulta(
 
     registro = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "trace_id": resultado_rag.get("trace_id"),
         "modo": modo,
-        "pregunta": pregunta,
+        "pregunta_len": pregunta_len,
         "k": k,
-        "fuentes": resultado_rag.get("fuentes", []),
-        "factor_crecimiento": resultado_rag.get("factor_crecimiento"),
+        "n_fuentes": len(resultado_rag.get("fuentes", [])),
         "tiempos_ms": resultado_rag.get("tiempos_ms", {}),
         "tiempo_total_ms": resultado_rag.get("tiempo_total_ms", 0.0),
         "tokens": tokens or None,
@@ -57,6 +60,7 @@ def registrar_metrica_consulta(
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with ruta.open("a", encoding="utf-8") as f:
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+
     return registro
 
 
@@ -65,18 +69,8 @@ if __name__ == "__main__":
 
     modo = os.getenv("MODO_EJECUCION", "simulado")
     vs, estado = cargar_o_crear_indice(modo=modo)
-    preguntas = [
-        "¿Cuál es la secuencia obligatoria antes de cortar un testigo DDH en el core shack?",
-        "¿Cuándo debo congelar un lote de laboratorio por falla de CRM?",
-        "¿Qué acciones técnicas se instruyen cuando el TCR cae bajo 80 %?",
-    ]
-    for p in preguntas:
-        res = responder_consulta(p, vs, estado_indice=estado, k=3, modo=modo)
-        reg = registrar_metrica_consulta(res, pregunta=p, k=3, modo=modo)
-        print(f"k=3 | in={reg['tokens']['input_tokens']} | total={reg['tiempo_total_ms']} ms | {p[:45]}")
-
-    # Comparación directa k=3 vs k=6 exigida por el Core Bloque 28
-    p_comp = preguntas[1]
-    res6 = responder_consulta(p_comp, vs, estado_indice="indice_reutilizado", k=6, modo=modo)
-    reg6 = registrar_metrica_consulta(res6, pregunta=p_comp, k=6, modo=modo)
-    print(f"k=6 | in={reg6['tokens']['input_tokens']} | total={reg6['tiempo_total_ms']} ms | {p_comp[:45]}")
+    pregunta = "¿Cuándo debo congelar un lote de laboratorio por falla de CRM y qué pasa con los blancos gruesos?"
+    for k_val in (3, 6):
+        res = responder_consulta(pregunta, vs, estado_indice=estado, k=k_val, modo=modo)
+        reg = registrar_metrica_consulta(res, pregunta_len=len(pregunta), k=k_val, modo=modo)
+        print(f"k={k_val} | tokens={reg['tokens']} | total={reg['tiempo_total_ms']} ms | costo=${reg['costo_estimado_usd']}")
