@@ -1,0 +1,16 @@
+Fecha: 2026-12-02
+Modo: gemini | Configuracion: k=3, chunk_size=450, chunk_overlap=70
+Resumen: Precision@3 promedio = 0.778 | Recall@3 promedio = 1.000
+
+P=0.67 | R=1.00 | F1=0.80 | ¿Cuál es la secuencia obligatoria antes de cortar un testigo DDH en el core shack?
+P=0.67 | R=1.00 | F1=0.80 | ¿Qué discrepancia máxima en los tacos de metraje (run blocks) activa una alerta?
+P=1.00 | R=1.00 | F1=1.00 | ¿Cómo se deben registrar los tramos sin recuperación de testigo durante el logueo?
+P=0.67 | R=1.00 | F1=0.80 | ¿Se puede cruzar un contacto entre roca estéril y mineralizada dentro de la misma muestra?
+P=1.00 | R=1.00 | F1=1.00 | ¿Qué mitad del testigo half-core debe enviarse al laboratorio para evitar sesgo de selección?
+P=0.67 | R=1.00 | F1=0.80 | ¿Cómo se limpia el disco de la sierra tras cortar una zona de alta ley visual?
+P=1.00 | R=1.00 | F1=1.00 | ¿Qué porcentaje de muestras de control QA/QC debe insertarse en cada lote y dónde van los blancos gruesos?
+P=1.00 | R=1.00 | F1=1.00 | ¿Cuál es el criterio de desviaciones estándar de un CRM que obliga a rechazar y congelar un lote?
+P=1.00 | R=1.00 | F1=1.00 | ¿Qué datos está prohibido escribir en las bolsas de muestras enviadas al laboratorio externo?
+P=0.67 | R=1.00 | F1=0.80 | ¿Qué acciones técnicas debe instruir el geólogo cuando la recuperación TCR cae bajo 80 %?
+P=1.00 | R=1.00 | F1=1.00 | ¿Qué EPP es obligatorio contra sílice cristalina en sala de corte y a qué distancia se suspende por tormenta eléctrica?
+P=0.00 | R=n/a | F1=0.00 | ¿Cuál es la tarifa vigente del impuesto específico a la minería en Australia Occidental?
