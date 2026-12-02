@@ -1,0 +1,31 @@
+# Entornos virtuales
+venv/
+.venv/
+env/
+
+# Secretos y variables de entorno (NUNCA subir al repo)
+.env
+credenciales.json
+
+# Índices vectoriales persistidos (contenido regenerable)
+indice_gate2/
+indice_gate2_test/
+vectorstore/
+vectorstore_ejemplo/
+chroma_db/
+
+# Checkpoints y logs generados en ejecución local
+checkpoints.db
+*.log
+
+# Cachés y compilados de Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
