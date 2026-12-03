@@ -29,3 +29,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+indice_gate2_simulado/
+logs/
