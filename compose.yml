@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: simulador-exploracion-api:1.0.0
+    container_name: simulador-exploracion-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MODO_EJECUCION: ${MODO_EJECUCION:-simulado}
+      RUTA_LOGS_JSONL: /app/logs/consultas.jsonl
+    volumes:
+      - chroma_data:/app/indice_gate2
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  interfaz:
+    build:
+      context: .
+      dockerfile: interfaz/Dockerfile
+    image: simulador-exploracion-interfaz:1.0.0
+    container_name: simulador-exploracion-interfaz
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
