@@ -1,8 +1,8 @@
 # Registro de Pruebas de API (Core Bloque 36)
 
-- **Fecha**: 2026-12-14 22:15 UTC
+- **Fecha**: 2026-12-15 01:37 UTC
 - **Servicio probado**: Motor de Simulación Operativa (`api/main.py` / `servicio/main.py`)
-- **Modo de ejecución**: FastAPI TestClient (api.main:app)
+- **Modo de ejecución**: HTTP externo (http://127.0.0.1:8000)
 - **Resultado global**: 16 de 16 casos aprobados
 
 | ID | Descripción | Método | Ruta | Esperado | Obtenido | Resultado |
