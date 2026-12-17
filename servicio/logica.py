@@ -10,6 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from src.motor_simulacion import ESCENARIO_EXPLORACION, EstadoSimulacion
 from src.seguridad import (
     RESPUESTA_SIN_CONTEXTO,
@@ -21,8 +25,8 @@ CARPETA_CORPUS = RAIZ_PROYECTO / "data" / "corpus"
 RUTA_LOGS_JSONL = Path(os.getenv("RUTA_LOGS_JSONL", str(RAIZ_PROYECTO / "logs" / "consultas.jsonl")))
 
 # Precios referenciales Gemini 2.5 Flash (USD por 1M tokens)
-PRECIO_ENTRADA_M = 0.15
-PRECIO_SALIDA_M = 0.60
+PRECIO_ENTRADA_M = 0.30
+PRECIO_SALIDA_M = 2.50
 
 # Estado en memoria por session_id para decisiones del simulador
 _SESIONES: dict[str, EstadoSimulacion] = {}
@@ -181,12 +185,43 @@ def procesar_consulta(pregunta: str, session_id: str = "sesion-default", k: int 
         contexto_usado = "\n".join(fragmentos_texto)
         cobertura = True
 
+        tokens_in_real: int | None = None
+        tokens_out_real: int | None = None
         if modo == "gemini" and os.getenv("GEMINI_API_KEY"):
             try:
-                from src.rag_simulador import consultar_rag
-                res_llm = consultar_rag(pregunta, k=k, modo="gemini")
-                respuesta = res_llm.get("respuesta", contexto_usado)
-                fuentes = res_llm.get("fuentes", fuentes)
+                from langchain_core.messages import HumanMessage, SystemMessage
+                from langchain_google_genai import ChatGoogleGenerativeAI
+                from src.prompts import construir_mensajes_consulta
+
+                modelo_nombre = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+                mensajes_raw = construir_mensajes_consulta(
+                    contexto=contexto_usado,
+                    pregunta=pregunta,
+                )
+                mensajes = [
+                    SystemMessage(content=mensajes_raw[0][1]),
+                    HumanMessage(content=mensajes_raw[1][1]),
+                ]
+                llm = ChatGoogleGenerativeAI(
+                    model=modelo_nombre,
+                    google_api_key=os.getenv("GEMINI_API_KEY"),
+                )
+                res_llm = llm.invoke(mensajes)
+                contenido = res_llm.content
+                if isinstance(contenido, list):
+                    partes = [
+                        bloque.get("text", "") if isinstance(bloque, dict) else str(bloque)
+                        for bloque in contenido
+                    ]
+                    respuesta = "\n".join(p for p in partes if p).strip()
+                else:
+                    respuesta = str(contenido).strip()
+                if not respuesta:
+                    raise ValueError("Respuesta vacía del modelo Gemini.")
+                uso = getattr(res_llm, "usage_metadata", None) or {}
+                if isinstance(uso, dict):
+                    tokens_in_real = uso.get("input_tokens")
+                    tokens_out_real = uso.get("output_tokens")
             except Exception:
                 modo = "simulado"
                 respuesta = (
@@ -202,8 +237,8 @@ def procesar_consulta(pregunta: str, session_id: str = "sesion-default", k: int 
     t_gen_ms = round((time.perf_counter() - t_gen0) * 1000, 3)
     t_total_ms = round((time.perf_counter() - t_inicio) * 1000, 3)
 
-    tokens_in = _estimar_tokens(pregunta + " " + contexto_usado)
-    tokens_out = _estimar_tokens(respuesta)
+    tokens_in = tokens_in_real if (cobertura and tokens_in_real is not None) else _estimar_tokens(pregunta + " " + contexto_usado)
+    tokens_out = tokens_out_real if (cobertura and tokens_out_real is not None) else _estimar_tokens(respuesta)
     costo = _estimar_costo_usd(tokens_in, tokens_out) if modo == "gemini" else 0.0
 
     registrar_observabilidad_jsonl(

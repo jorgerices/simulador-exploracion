@@ -1,6 +1,6 @@
 # Informe de Verificación — Gate 3 / Capstone
 
-- **Fecha**: 2026-12-14 22:20 UTC
+- **Fecha**: 2026-12-17 04:00 UTC
 - **Modo**: `local sin Docker (provisional)`
 - **Puntaje calculado**: **95.0 / 100.0**
 - **Veredicto**: **PROVISIONAL (ejecutar con --con-docker en equipo con Docker Desktop)**
