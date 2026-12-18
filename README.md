@@ -84,7 +84,7 @@ python verificar_gate3.py --con-docker --escribir
 
 ## Video demostrativo (R13 — máximo 5 minutos)
 
-- **Enlace al video**: *[Reemplazar aquí con tu enlace de YouTube/Drive/Loom una vez grabado]*
+- **Enlace al video**: [Ver demostración en video (Google Drive)](https://drive.google.com/file/d/17AyjUVrByosrJQRrN56ACyVhHm2tDn21/view?usp=drive_link)
 - **Guion cubierto en el video** (`docs/defensa.md`):
   1. Arranque limpio con `docker compose up` (`http://localhost:8000/docs` y `http://localhost:8501`).
   2. Consulta técnica de punta a punta con citas a `data/corpus/`.
